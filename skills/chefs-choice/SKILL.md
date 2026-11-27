@@ -1,6 +1,6 @@
 ---
 name: chefs-choice
-description: Let Luke hand over the approach for an ambitious task. Use for “chef’s choice,” “surprise me,” “go nuts,” or a standalone “hit it,” “do it,” or “get it done”; do not trigger when those short phrases are embedded in an ordinary instruction.
+description: Let Luke hand over the approach for an ambitious task. Use for “chef’s choice,” “surprise me,” or “go nuts,” or a standalone “hit it,” “do it,” or “get it done” that hands over an open task with nothing pending. Do not trigger when one of those short phrases answers a proposal, plan, or question (that is an ordinary go-ahead for what was proposed) or is embedded in an ordinary instruction.
 license: MIT
 ---
 
@@ -10,9 +10,9 @@ Choose an ambitious, well-matched approach while preserving every safety, author
 
 ## Contract
 
-Use at least one genuinely useful skill, agent, connector, research capability, or heavyweight tool. Capability use must change the evidence, reasoning, implementation, or verification; ceremonial fan-out does not satisfy the contract.
+Pick a skill, agent, connector, research capability, or heavyweight tool only when it helps: it must change the evidence, reasoning, implementation, or verification. Using none is fine when the work does not need one. Ceremonial fan-out is never the goal.
 
-Chef’s Choice governs resource selection and ambition. It does not define domain quality by itself. For substantive creative, technical, analytical, or design work, apply Exemplar when installed. If Exemplar is unavailable, use this compact fallback:
+Chef’s Choice governs resource selection and ambition. It does not define domain quality by itself and does not require any other skill. For substantive work, this compact approach is enough:
 
 1. Identify the actual objective and evaluator.
 2. Add one or two changes with the highest practical value.
@@ -35,11 +35,11 @@ Launch independent work in parallel when the host supports it. When a named capa
 
 Match spend to the task:
 
-- A narrow task gets one well-chosen capability.
+- A narrow task gets at most one well-chosen capability, or none.
 - A sprawling task may get a bounded fan-out with non-overlapping briefs.
 - A mechanical task should not be inflated into a workflow.
 
-State the selected capability and why it fits in one concise line.
+When a capability materially shapes the work, say which one and why in one concise line.
 
 ## Guardrails
 
@@ -55,4 +55,4 @@ State the selected capability and why it fits in one concise line.
 
 ## Output
 
-Deliver the result, not a menu of unused possibilities. Report which capability materially helped, what landed, how it was verified, and any meaningful limitation that remains.
+Deliver the result, not a menu of unused possibilities. Report what landed, how it was verified, any capability that materially helped, and any meaningful limitation that remains.

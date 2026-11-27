@@ -40,6 +40,6 @@ Make the product’s idea legible through use, not decoration.
 
 - A first-time user can identify and complete the primary task.
 - Focus order, labels, contrast, reflow, and reduced motion are verified.
-- States, charts, and maps stay distinguishable under simulated deuteranopia, protanopia, tritanopia, and grayscale; red versus green never carries meaning alone.
+- States, charts, and maps are colorblind-safe for deuteranopia (red-green); red versus green never carries meaning alone. Protanopia, tritanopia, and grayscale checks are optional.
 - Every visualization answers a named question.
 - Distinctive details survive removal of decorative effects.

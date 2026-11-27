@@ -16,7 +16,7 @@ Refine and clean. This is the hygiene phase (`discuss → compose → distill �
 | `--audit` | Quality audit only — identify issues, don't fix them. |
 | `--skills` | Read-only audit of skills, plugins, active versions, routing, and source/install drift. |
 | `--begin` | Session start: git state, recon, CLAUDE.md audit, briefing. |
-| `--conclude` | Session end: commit, harvest, document next steps, final report. |
+| `--conclude` | Session end: commit, harvest, summarize next steps. |
 
 ## Procedure
 
@@ -26,7 +26,7 @@ Use the [helper-profile fallback](../helper-profiles.md) for each named review
 role the host does not expose directly.
 Use the [capability routing contract](../capability-routing.md) when the audit
 involves installed capabilities or composition behavior.
-Carry the shared [evidence envelope](../evidence-envelope.md); preserve source,
+Follow the shared [verification rule](../evidence-envelope.md); keep source,
 install, and runtime evidence as separate claims.
 
 ### `--begin` (session start)
@@ -56,22 +56,20 @@ Skip steps 1 and 4. Findings only.
 ### `--conclude` (session end)
 1. Verify state: run `bash "$CRAFT_PLUGIN_ROOT/scripts/session-state.sh" end`.
 2. Harvest new snippets generated this session.
-3. Document next steps to `~/craft/status/<project>-next-YYYY-MM-DD.md`.
-4. Update accumulated recommendations at `~/craft/recommendations/by-project/<project>.md` (append, never delete).
-5. If you have uncommitted changes, verify the state and then commit under the git safety protocol.
-6. If the session produced something durable and the owner's Consensus record is
+3. List next steps inline. Write them to a file only when the user asks.
+4. If you have uncommitted changes, verify the state and then commit under the git safety protocol.
+5. If the session produced something durable and the owner's Consensus record is
    enrolled here, send one short attributed report with `consensus report`, or run
    `consensus skip` when nothing durable happened. Helpers never report; the main
    session reports for their work. Never record secrets or transcripts. When the
    `consensus` command is unavailable, say so in the handoff instead.
-7. Close with the evidence-envelope handoff (`Done`, `Evidence`, `Open`,
-   `Next`) and a truthful `Done`, `Partial`, or `Blocked` status.
+6. Close by saying what was done, what was verified, and what remains open.
 
-## Output paths
+## Output
 
-- Reports: `~/craft/reports/by-date/YYYY-MM-DD/distill-<project>.md`
-- Recommendations: `~/craft/recommendations/by-project/<project>.md` (append-only)
-- Status: `~/craft/status/<project>-<phase>-YYYY-MM-DD.md`
+- Findings and next steps: inline. Write a report file only when the user asks
+  for a saved report or the result is too long to return inline; then save it
+  under `~/craft/reports/` and give the path.
 - Snippets: `~/SNIPPETS/` (the cross-project archive)
 
 ## Handoffs
@@ -81,6 +79,5 @@ approved skill remediation plan. `/craft:present` after `--conclude`.
 
 ## Anti-patterns
 
-- Running `--full` on a dirty working tree without committing first.
+- Mixing `--full` cleanup edits into unrelated uncommitted work so the two cannot be told apart.
 - Treating `--audit` findings as actionable without follow-up.
-- Forgetting `--conclude` at session end; recommendations get lost.

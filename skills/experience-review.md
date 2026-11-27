@@ -14,17 +14,16 @@ single-domain review stays with its specialist.
    evidence only where observed or measured.
 4. **Humanize** reviews user-facing documentation without changing facts,
    citations, technical terms, or accessibility wording without approval.
-5. **Craft** carries one evidence envelope and returns the handoff fields
-   `Done`, `Evidence`, `Open`, and `Next`.
+5. **Craft** coordinates the record and says what was verified and what was
+   not.
 
 ## Required record
 
 Return one portable report record. When the user requested or approved file
 output, persist it as a durable report artifact at an authorized repository
-path. Otherwise return the complete record inline, mark artifact persistence
-`Open`, and name the proposed destination, owner, and caller-owned persistence
-step in `Next`. Do not describe the inline record as a durable artifact or write
-one silently. Retain:
+path. Otherwise return the complete record inline and do not write a file. Do
+not describe the inline record as a durable artifact or write one silently.
+Retain:
 
 - unique task tuple IDs, people, input mode, start, outcome, success evidence,
   and affected state transitions;

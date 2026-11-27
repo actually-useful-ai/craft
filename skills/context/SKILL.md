@@ -50,7 +50,7 @@ before running a bundled script.
 
 ## Output
 
-Stdout: the memory bundle. Optional archive at `~/craft/reports/by-date/YYYY-MM-DD/context-<project>.md`.
+Stdout: the memory bundle. Write an archive copy under `~/craft/reports/` only when the user asks for one.
 
 For very large projects (>100 source files), the output is a hierarchical summary, not a full enumeration. Use `--deep` flag if you want the full enumeration.
 

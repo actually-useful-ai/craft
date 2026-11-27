@@ -149,9 +149,8 @@ The bundled capability-maintenance paths are `/craft:compose skill` for creating
 or revising skills and `/craft:distill --skills` for read-only package and fleet
 audits.
 
-The five core workflow phases carry one evidence envelope. Measured, observed,
-inferred, planned, and unavailable claims stay distinct through the final
-`Done`, `Partial`, or `Blocked` handoff.
+Every phase follows one plain rule: say what was actually verified and what was
+not, and never claim an unverified result.
 
 ## Why modal commands
 
@@ -160,7 +159,6 @@ The core stays centered on five verbs. Variants such as quick research, planning
 ## What it doesn't do
 
 - Run a full council-style codebase assessment: that belongs to [Team](https://github.com/actually-useful-ai/team), which also provides bounded second opinions.
-- Code refinement at depth or council-style debate: that's [elegance](https://github.com/actually-useful-ai/elegance).
 - Rewrite user-facing prose: Craft routes that work to [humanize](https://github.com/actually-useful-ai/humanize) when installed.
 - Perform dedicated accessibility reviews: Craft routes supported web work to [Accessibility Devkit](https://github.com/actually-useful-ai/accessibility-devkit) when installed.
 
@@ -210,15 +208,16 @@ present them as audited fleet packages before that evidence exists.
 
 ## Output
 
-Everything goes under `~/craft/`:
+Results come back inline. Craft writes a report file only when you ask for a
+saved report or the output is too long to return inline. What it does keep goes
+under `~/craft/`:
 
 ```
 ~/craft/
-├── reports/by-date/YYYY-MM-DD/      discuss summaries, distill findings
-├── recommendations/by-project/      accumulated, append-only
-├── status/                          session work logs
+├── reports/                         saved reports, only when requested
 ├── snippets/                        internal harvest staging
-├── logs/                            execution logs
+├── archive/                         restorable copies from a requested cleanup
+├── logs/swarm/                      Swarm paid-run result envelopes
 └── board.json                       kanban state
 ```
 

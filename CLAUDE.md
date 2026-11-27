@@ -1,4 +1,4 @@
-# craft v0.10.5
+# craft v0.10.6
 
 Portable workflow and capability-routing package for Codex and Claude Code.
 Five modal commands plus activation, board, context, prior-art research, and
@@ -82,20 +82,21 @@ All in `scripts/`, called from skills after resolving `CRAFT_PLUGIN_ROOT` with
 
 ## Output paths
 
-All under `~/craft/`:
+Skills and helpers return results inline. They write a report file only when the
+user asks for a saved report or the output is too long to return inline. Under
+`~/craft/`:
 
-- `reports/by-date/YYYY-MM-DD/`: discuss summaries, distill findings, reconsider analyses
-- `recommendations/by-project/<project>.md`: accumulated recommendations (append-only)
-- `status/`: session work logs
+- `reports/`: saved reports, only when requested or too long for inline output
 - `snippets/`: internal harvest staging (canonical archive remains `~/SNIPPETS/`)
-- `logs/`: agent execution logs
+- `archive/`: restorable copies of files moved by a requested cleanup
+- `logs/swarm/`: Swarm's paid-run result envelopes
 - `board.json`: kanban state
 
 Board HTML: `~/html/craft/board/index.html` (served via Caddy if configured).
 
 ## Conventions
 
-- Agent IDs prefixed `craft-` (no collision with team's seats or elegance's agents)
+- Agent IDs prefixed `craft-` (no collision with team's seats)
 - Use specific terms such as language model, model, or provider in output.
 - Credit Luke Steuber, never a model or tool.
 - Use "I" not "we" in generated content
@@ -119,7 +120,6 @@ Board HTML: `~/html/craft/board/index.html` (served via Caddy if configured).
 - `team`: council-style codebase assessment, committee reviews, and bounded
   second opinions. `/craft:discuss --debate` supports focused deliberation;
   Team owns its full council protocol and preserves dissent.
-- `elegance`: code refinement and decision council. `/craft:reconsider --validate` for routine checks; `/elegance` for deep refinement with the 14-agent council.
 - `intentional-ux`: independently versioned provider for task paths, interaction cost, recovery, and experience evidence. Craft routes relevant work to it when installed.
 - `humanize`: independently versioned provider for meaning-preserving prose edits. Craft routes publishing prose to it when installed.
 - `accessibility`: owns `/accessibility`, the dedicated WCAG plugin. `craft-a11y` agent does internal a11y checks during `compose` and `reconsider`; full audits go to `/accessibility`.

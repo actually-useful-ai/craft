@@ -9,11 +9,11 @@ where they differ.
 
 Accessibility is part of the core design, not a review step at the end.
 
-- **Color vision.** Every state, status, selection, error, chart series, and
-  map category stays distinguishable without hue. Pair color with text, an
-  icon, a shape, a pattern, or position. Never let red versus green alone carry
-  meaning. Check the result under simulated deuteranopia (the baseline),
-  protanopia, tritanopia, and grayscale.
+- **Color vision.** The standard is colorblind-safe for deuteranopia
+  (red-green). Every state, status, selection, error, chart series, and map
+  category stays distinguishable without hue. Pair color with text, an icon, a
+  shape, a pattern, or position. Never let red versus green alone carry
+  meaning. Protanopia, tritanopia, and grayscale simulations are optional.
 - **Input.** The primary task works with keyboard, switch access, eye gaze or
   dwell, voice, and touch where the platform supports them. Targets are large
   and stable, and nothing requires precise timing or a complex gesture.

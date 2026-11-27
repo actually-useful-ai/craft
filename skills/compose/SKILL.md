@@ -31,13 +31,13 @@ expose `craft-design` as a named profile.
 Use the [capability routing contract](../capability-routing.md). One
 most-specific executor owns implementation; governors and overlays cannot
 expand scope or replace it.
-Carry the shared [evidence envelope](../evidence-envelope.md) and update it as
-planned work becomes measured or observed work.
+Follow the shared [verification rule](../evidence-envelope.md): report what was
+verified and what was not.
 
-1. **Plan if needed**: for non-trivial builds, route through `/craft:discuss --plan` first.
-2. **Resolve capabilities**: confirm the selected executor and optional providers
-   are active at the intended source/version. State a fallback for any missing
-   provider.
+1. **Plan if useful**: `/craft:discuss --plan` is available when a build would
+   benefit from planning first; it is not required.
+2. **Resolve capabilities**: when relying on an optional provider, confirm it is
+   available. State a fallback for any missing provider.
 3. **Set up working tree**: confirm git is clean for surgical mode (preflight
    gate). Put concurrent writers in isolated worktrees or equivalent isolated
    checkouts by default. A same-checkout workflow is a low-blast-radius
@@ -54,14 +54,14 @@ planned work becomes measured or observed work.
    the user-visible result when tooling permits. Inspect a representative
    viewport and input state, capture a screenshot or equivalent observable
    output, and iterate from what was observed. When the runtime cannot provide
-   that loop, label visual verification `Unavailable` instead of claiming it.
-   Check every state, chart series, and status without hue: view it under
-   simulated deuteranopia (plus protanopia, tritanopia, and grayscale when
-   color carries meaning) and confirm a text, icon, shape, or pattern cue
-   stands beside each color.
-   Record completed checks separately from unverified or planned evidence.
-6. **Hand off**: report `Done`, `Evidence`, `Open`, and `Next`; then use
-   `/craft:distill` for cleanup or `/craft:reconsider` to challenge the result.
+   that loop, say visual verification was not done instead of claiming it.
+   Make every state, chart series, and status colorblind-safe for deuteranopia
+   (red-green): never carry meaning by red versus green alone, and put a text,
+   icon, shape, or pattern cue beside each color. Protanopia, tritanopia, and
+   grayscale simulations are optional extra checks.
+   Say which checks ran and which did not.
+6. **Hand off**: report what landed and how it was verified. `/craft:distill`
+   (cleanup) and `/craft:reconsider` (challenge) are available if wanted.
 
 ## Surgical mode (formerly /fix)
 
@@ -77,7 +77,7 @@ This protects against scope creep, accidental refactors, and the "while I'm here
 
 ## Output
 
-Code edits applied to the working tree. For `--plan`-routed work, also a build summary at `~/craft/status/compose-<project>-YYYY-MM-DD.md`.
+Code edits applied to the working tree, with a short inline summary. No status file.
 
 ## Handoffs
 
@@ -88,4 +88,3 @@ Code edits applied to the working tree. For `--plan`-routed work, also a build s
 - Using `surgical` mode on code you haven't read fully.
 - Adding "while I'm here" changes outside the planned scope.
 - Skipping tests because the change "looks obvious."
-- Composing without a `/craft:discuss --plan` for non-trivial work.

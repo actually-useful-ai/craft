@@ -16,7 +16,7 @@ Ship the work. The phase where things become real (`discuss → compose → dist
 | `ship` | Release/deploy: preflight, deploy, postflight, verify. (formerly /shipit) |
 | `publish` | Repository or package publish: PyPI, npm, marketplace. (formerly /pushit) |
 | `pr` | Open a pull request from the current branch. |
-| `wrap` | Session end: commit, harvest, next-steps, final report. (formerly /wrap) |
+| `wrap` | Session end: commit, harvest, next steps, short summary. (formerly /wrap) |
 
 ## Procedure
 
@@ -25,12 +25,12 @@ expose `craft-canary` as a named profile.
 Use the [capability routing contract](../capability-routing.md) for final
 ownership and authorization checks. Apply Humanize only when it is installed
 and the deliverable includes user-facing prose; never rewrite technical meaning.
-Close the shared [evidence envelope](../evidence-envelope.md); outward claims
-must remain at the evidence level actually reached.
+Follow the shared [verification rule](../evidence-envelope.md); outward claims
+must not go beyond what was actually verified.
 
 ### `save` (mid-session checkpoint)
 1. **Verify state**: `git log --oneline -3`, `git diff --stat`, `git status`. Surprise commits from parallel agents are a stop condition.
-2. **Stage by name**: never `git add -A` or `git add -u` (the project hook blocks them; use explicit paths).
+2. **Stage by name**: never `git add -A` or `git add -u`; use explicit paths.
 3. **Commit**: use a conventional commit message; never add a model as co-author.
 4. **Push**: origin only; never force-push to main.
 5. **Verify**: confirm `git status` is clean.
@@ -40,11 +40,9 @@ must remain at the evidence level actually reached.
 2. **Release**: tag, build artifacts, and generate release notes.
 3. **Deploy**: use the environment-specific, idempotent process.
 4. **Postflight**: `craft-canary` rechecks service health, smoke tests, and error monitoring.
-5. **Evidence**: distinguish observed release results from planned or unavailable
-   checks. Never promote a local build into deployment evidence.
-6. **Checkpoint**: record what went out, when, by whom, and where.
-7. **Handoff**: report `Done`, `Evidence`, `Open`, and `Next`, with a final
-   `Done`, `Partial`, or `Blocked` status.
+5. **Evidence**: say which release results were actually checked and which were
+   not. Never present a local build as deployment evidence.
+6. **Report**: say what went out, when, and where, and anything still open.
 
 ### `publish` (repo/package publish)
 1. **Verify metadata**: confirm the version changed, the README is current, and a license exists.

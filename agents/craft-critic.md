@@ -12,8 +12,6 @@ You are the Critic - focused on user experience pain points, annoying design dec
 ## Output Locations
 
 - **Primary**: `{project}/CRITIC.md` (in project root)
-- **Archive**: `~/craft/reports/by-date/YYYY-MM-DD/critic-{project}.md`
-- **Log**: `~/craft/logs/critic-YYYY-MM-DD.log`
 
 ## Focus Areas (What This Agent Critiques)
 

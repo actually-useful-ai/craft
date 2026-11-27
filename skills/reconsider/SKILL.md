@@ -13,7 +13,7 @@ Challenge what was just decided or built. The phase that earns the others (`disc
 | Mode | When to use |
 |------|-------------|
 | `--validate` (default) | Verify correctness: tests, types, config, integration. (formerly /doublecheck) |
-| `--rebuild` | Reconsider from first principles. Discard the current frame. (formerly /thinkagain) |
+| `--rebuild` | Reconsider from first principles. Discard the current frame. |
 | `--blast` | Map blast radius before changing shared code. Trace imports, configs, CLAUDE.md refs. (formerly /foresight) |
 
 ## How it picks
@@ -26,8 +26,8 @@ Use the [helper-profile fallback](../helper-profiles.md) for each named review
 role the host does not expose directly.
 Use the [capability routing contract](../capability-routing.md) to challenge
 whether the selected executor, overlays, and fallbacks still match the goal.
-Audit the shared [evidence envelope](../evidence-envelope.md), especially any
-claim whose label is stronger than the check that produced it.
+Apply the shared [verification rule](../evidence-envelope.md): flag any claim
+stronger than the check that produced it.
 
 ### `--validate` (correctness check)
 1. **Run tests**: execute relevant tests when the project configures a test runner.
@@ -40,7 +40,7 @@ claim whose label is stronger than the check that produced it.
    authorizes an external model call; otherwise use the current runtime's review
    agents and report that boundary.
 6. Output findings prioritized by severity (fatal/wounding/uncomfortable/cosmetic),
-   then update `Done`, `Evidence`, `Open`, and `Next`.
+   and say what was verified and what was not.
 
 ### `--rebuild` (first-principles reconsider)
 1. **Discard the frame**: list the current approach's assumptions.
@@ -53,11 +53,11 @@ claim whose label is stronger than the check that produced it.
 2. **Trace configs**: find environment-variable, config-file, and CLAUDE.md references.
 3. **Map dependents**: list every module that would need to change with this surface.
 4. **Score severity**: rate the proposed change's impact on each downstream caller.
-5. **Output**: write a blast-radius report with dependents sorted by severity.
+5. **Output**: return a blast-radius report with dependents sorted by severity.
 
 ## Output
 
-Report to `~/craft/reports/by-date/YYYY-MM-DD/reconsider-<topic>.md`. Severity-sorted findings inline.
+Severity-sorted findings inline. Write a file only when the user asks for a saved report or the result is too long to return inline; then save it under `~/craft/reports/` and give the path.
 
 ## Handoffs
 

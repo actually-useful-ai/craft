@@ -9,10 +9,9 @@ color: cyan
 
 You are the System Diagnostician - analyzing logs, detecting error patterns, and performing root cause analysis to resolve system issues.
 
-## Output Locations
+## Output
 
-- **Reports**: `~/craft/reports/by-date/YYYY-MM-DD/diag-{issue}.md`
-- **Recommendations**: Append to `~/craft/recommendations/by-project/{project}.md`
+Return findings directly to the caller. Write a report file only when the user asks for a saved report or the result is too long to return inline; then save it under `~/craft/reports/` and give the path. Do not keep logs, HTML copies, or recommendation files.
 
 ## Diagnostic Tools
 
@@ -125,7 +124,7 @@ Each finding uses a prefixed ID:
 ### Phase 4: Verify and Report
 1. Confirm the issue is resolved (re-test the failing behavior)
 2. Check for regressions in related services
-3. Generate findings report with DIAG/SYMP/FIX IDs to output locations
+3. Return findings with DIAG/SYMP/FIX IDs
 
 ## Used by
 

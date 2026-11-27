@@ -105,7 +105,7 @@ For substantive work, silently ask:
 4. Is every impressive-looking element useful?
 5. What can be simplified without losing value?
 6. Is each consequential claim supported by evidence or a verifiable acceptance condition?
-7. Does the work meet the owner standards? Check visuals without hue (simulated deuteranopia at minimum) and the primary task with a non-pointer input.
+7. Does the work meet the owner standards? Check that visuals are colorblind-safe for deuteranopia (red-green) and the primary task with a non-pointer input.
 
 Revise once when a material issue is found. If evidence remains missing, disclose the limitation instead of inventing polish. Skip the gate for mechanical one-line work.
 

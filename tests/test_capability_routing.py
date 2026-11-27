@@ -17,23 +17,46 @@ class CapabilityRoutingTests(unittest.TestCase):
             self.assertIn("../capability-routing.md", content, name)
             self.assertIn("../evidence-envelope.md", content, name)
 
-    def test_evidence_envelope_preserves_evidence_strength(self) -> None:
-        envelope = (ROOT / "skills/evidence-envelope.md").read_text(
-            encoding="utf-8"
+    def test_verification_rule_is_plain_and_mandates_no_ceremony(self) -> None:
+        rule = " ".join(
+            (ROOT / "skills/evidence-envelope.md").read_text(encoding="utf-8").split()
         )
-        for label in (
-            "`Measured`",
-            "`Observed`",
-            "`Inferred`",
-            "`Planned`",
-            "`Unavailable`",
-        ):
-            self.assertIn(label, envelope)
-        for status in ("`Done`", "`Partial`", "`Blocked`"):
-            self.assertIn(status, envelope)
-        self.assertIn("Never promote one class into another", envelope)
-        for handoff in ("`Done`", "`Evidence`", "`Open`", "`Next`"):
-            self.assertIn(handoff, envelope)
+        self.assertIn("say what was actually verified and what was not", rule)
+        self.assertIn("Never claim a result you did not check", rule)
+        self.assertIn("No fixed handoff format or per-claim labels are required", rule)
+        for label in ("`Measured`", "`Inferred`", "`Planned`", "`Unavailable`"):
+            self.assertNotIn(label, rule)
+
+    def test_mandated_ceremony_stays_removed(self) -> None:
+        def read(relative: str) -> str:
+            return " ".join((ROOT / relative).read_text(encoding="utf-8").split())
+
+        for name in ("activate", "discuss", "compose", "distill", "reconsider", "present"):
+            text = read(f"skills/{name}/SKILL.md")
+            with self.subTest(skill=name):
+                self.assertNotIn("`Done`, `Evidence`, `Open`", text)
+                self.assertNotIn("~/craft/status/", text)
+                self.assertNotIn("~/craft/recommendations/", text)
+                self.assertNotIn("~/craft/reports/by-date/", text)
+        activate = read("skills/activate/SKILL.md")
+        self.assertIn("Launch `craft-scout` only when the person asks", activate)
+        self.assertNotIn("selected stack and its purpose", activate)
+        self.assertNotIn("Composing without", read("skills/compose/SKILL.md"))
+        self.assertNotIn("without `/craft:reconsider`", read("skills/discuss/SKILL.md"))
+        chefs = read("skills/chefs-choice/SKILL.md")
+        self.assertNotIn("Use at least one", chefs)
+        self.assertNotIn("apply Exemplar", chefs)
+        self.assertIn("ordinary go-ahead", chefs)
+        self.assertNotIn("project hook", read("skills/present/SKILL.md"))
+        self.assertIn("only when the user asked", read("agents/craft-repo.md"))
+        scout = read("agents/craft-scout.md")
+        self.assertNotIn("Applied safe quick fixes", scout)
+        self.assertNotIn("~/craft/recommendations/", scout)
+        for relative in Path(ROOT / "agents").glob("*.md"):
+            text = relative.read_text(encoding="utf-8")
+            with self.subTest(agent=relative.name):
+                self.assertNotIn("~/craft/recommendations/", text)
+                self.assertNotIn("~/craft/logs/", text)
 
     def test_contract_preserves_role_ownership_and_provider_boundaries(self) -> None:
         contract = (ROOT / "skills/capability-routing.md").read_text(encoding="utf-8")
@@ -113,8 +136,7 @@ class CapabilityRoutingTests(unittest.TestCase):
             self.assertIn(field, normalized.lower())
         for provenance in ("`Measured`", "`Observed`", "`Assumed`"):
             self.assertIn(provenance, review)
-        for handoff in ("`Done`", "`Evidence`", "`Open`", "`Next`"):
-            self.assertIn(handoff, review)
+        self.assertNotIn("`Done`, `Evidence`, `Open`", normalized)
         self.assertIn("at least two evidence domains", normalized)
         self.assertIn("IDs must be unique", review)
         self.assertIn("must resolve to an existing task tuple", normalized)
@@ -123,8 +145,7 @@ class CapabilityRoutingTests(unittest.TestCase):
         self.assertIn("portable report record", normalized)
         self.assertIn("persist it as a durable report artifact", normalized)
         self.assertIn("authorized repository path", normalized)
-        self.assertIn("mark artifact persistence `Open`", normalized)
-        self.assertIn("caller-owned persistence step", normalized)
+        self.assertIn("return the complete record inline and do not write a file", normalized)
         self.assertIn("Do not describe the inline record as a durable artifact", normalized)
         self.assertIn("No aggregate score", review)
         self.assertIn("No pass badge", review)
@@ -169,7 +190,7 @@ class CapabilityRoutingTests(unittest.TestCase):
         self.assertIn("representative viewport and input state", normalized)
         self.assertIn("screenshot or equivalent observable output", normalized)
         self.assertIn("iterate from what was observed", normalized)
-        self.assertIn("label visual verification `Unavailable`", normalized)
+        self.assertIn("say visual verification was not done", normalized)
         self.assertIn("concurrent writers", normalized)
         self.assertIn("isolated worktrees or equivalent isolated checkouts", normalized)
         self.assertIn("low-blast-radius exception", normalized)
@@ -303,6 +324,7 @@ class CapabilityRoutingTests(unittest.TestCase):
         for rule in ("deuteranopia", "red versus green", "American English",
                      "recognizably the real thing", "client-side", "switch"):
             self.assertIn(rule, standards)
+        self.assertIn("simulations are optional", standards)
 
     def test_visual_work_is_checked_without_hue(self) -> None:
         for relative in (

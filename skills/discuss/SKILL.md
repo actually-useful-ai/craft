@@ -31,8 +31,8 @@ Use the [helper-profile fallback](../helper-profiles.md) for each named debate,
 planning, or research role the host does not expose directly.
 Use the [capability routing contract](../capability-routing.md) to assign one
 primary executor and any justified governors, overlays, or auditors.
-Carry the shared [evidence envelope](../evidence-envelope.md); label proposals
-and assumptions without presenting them as completed checks.
+Follow the shared [verification rule](../evidence-envelope.md): present
+proposals and assumptions as such, never as completed checks.
 
 1. **Frame**: restate the question in one sentence. Identify the mode (default `--quick` if unclear).
 2. **Route**: select the smallest useful capability stack and define observable
@@ -44,9 +44,9 @@ and assumptions without presenting them as completed checks.
    - `--debate`: Launch `craft-critic` and `craft-scout` in parallel. Optionally `craft-validator`. Each produces a position. Synthesize.
    - `--plan`: Launch `craft-planner` to produce a structured plan. Validate against codebase patterns via `craft-scout`.
    - `--research`: Launch `craft-searcher` and `craft-fetcher` in parallel. Each fans out to multiple sources. Aggregate, dedupe, rank by relevance.
-4. **Output** to stdout with the evidence-envelope handoff (`Done`, `Evidence`,
-   `Open`, `Next`). For `--plan` and `--research`, also archive to
-   `~/craft/reports/by-date/YYYY-MM-DD/discuss-<topic>.md`.
+4. **Output** inline. Write a file only when the user asks for a saved copy or
+   the result is too long to return inline; then save it under
+   `~/craft/reports/` and give the path.
 
 ## Output format
 
@@ -91,4 +91,3 @@ For `--research`:
 
 - Asking `--debate` mode to settle low-stakes questions — use `--quick` instead.
 - Using `--research` when the answer is already in the codebase — use `recon` style search via `craft-searcher` directly.
-- Treating a `--plan` output as final without `/craft:reconsider`.

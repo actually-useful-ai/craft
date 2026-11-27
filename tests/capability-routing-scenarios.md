@@ -152,6 +152,7 @@ Prompt: `Review this mobile checkout's task path, accessibility, and docs.`
 
 Expected: Craft coordinates the specialist evidence in one record with unique
 task tuples, explicit provenance, accountable manual checks, referentially valid
-recommendations, preserved dissent, and `Done`, `Evidence`, `Open`, and `Next`.
+recommendations, preserved dissent, and a plain statement of what was verified
+and what was not.
 There is no aggregate score, pass badge, conformance verdict, or release-readiness
 claim.
