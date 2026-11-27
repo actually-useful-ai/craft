@@ -227,9 +227,10 @@ Board HTML at `~/html/craft/board/index.html` if you serve it via Caddy.
 
 [MIT](LICENSE), with [Apache-2.0 terms](skills/skill-creator/LICENSE.txt) for the bundled Skill Creator.
 
-## Around here
+## Related
 
-[Luke Steuber](https://github.com/lukeslp) · [Data Poems](https://github.com/data-poems) · [Ambient Time](https://github.com/ambient-time) · [Actually Useful AI](https://github.com/actually-useful-ai) · [One Impossible Thing](https://github.com/one-impossible-thing)
-
-Made by [Luke Steuber](https://lukesteuber.com). Questions or collaboration:
-[luke@lukesteuber.com](mailto:luke@lukesteuber.com).
+- [Team](https://github.com/actually-useful-ai/team)
+- [Humanize](https://github.com/actually-useful-ai/humanize)
+- [Intentional UX](https://github.com/actually-useful-ai/intentional-ux)
+- [Accessibility Devkit](https://github.com/actually-useful-ai/accessibility-devkit)
+- [Platforms](https://github.com/actually-useful-ai/platforms)
