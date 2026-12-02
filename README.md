@@ -4,8 +4,6 @@ A portable workflow that starts from the goal, selects useful capabilities,
 preserves clear ownership, and carries work through planning, implementation,
 verification, and delivery.
 
-[![Installation guide](https://img.shields.io/badge/Install-Get_started-2563eb?style=flat-square)](#install-in-codex) [![MIT and Apache-2.0 licenses](https://img.shields.io/badge/License-MIT_%2B_Apache--2.0-181717?style=flat-square)](#license) [![Actually Useful AI collection](https://img.shields.io/badge/Actually_Useful_AI-Collection-181717?style=flat-square)](https://github.com/actually-useful-ai)
-
 ```
 discuss → compose → distill → reconsider → present
  think      build    refine    challenge     ship
@@ -109,7 +107,7 @@ Every command takes a mode flag and a target. Defaults are sensible: `--quick` f
 Craft is the front door. State the goal and, when useful, the desired ambition:
 
 ```text
-$craft:activate Chef's choice—impress me with this onboarding flow.
+$craft:activate Chef's choice: impress me with this onboarding flow.
 ```
 
 Craft selects the smallest useful stack and preserves ownership. Chef's Choice
