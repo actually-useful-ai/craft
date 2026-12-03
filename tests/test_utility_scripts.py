@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 import unittest
 
 
@@ -288,7 +288,7 @@ fi
 
 class SwarmTests(unittest.TestCase):
     def run_swarm(
-        self, *args: str, env: Optional[Dict[str, str]] = None
+        self, *args: str, env: Optional[Dict[str, str]] = None, stdin: Any = subprocess.DEVNULL
     ) -> subprocess.CompletedProcess:
         process_env = os.environ.copy()
         if env:
@@ -297,9 +297,11 @@ class SwarmTests(unittest.TestCase):
             [sys.executable, str(SCRIPTS / "swarm.py"), *args],
             cwd=ROOT,
             env=process_env,
+            stdin=stdin,
             text=True,
             capture_output=True,
             check=False,
+            timeout=60,
         )
 
     def fake_ask(self, root: Path) -> Path:
@@ -437,6 +439,29 @@ print(json.dumps({
 
         self.assertEqual(result.returncode, 2)
         self.assertIn("between 1 and 64", result.stderr)
+
+    def test_route_inspection_does_not_wait_on_an_open_stdin(self) -> None:
+        # The fixture reads stdin even for --list, like a transport might. An
+        # inherited stdin that never reaches EOF used to stall Swarm forever.
+        read_end, write_end = os.pipe()
+        self.addCleanup(os.close, write_end)
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            fake = self.fake_ask(root)
+            try:
+                result = self.run_swarm(
+                    "--count", "4", "--run", "--json", "--", "question",
+                    env={
+                        "CRAFT_SWARM_ASK": str(fake),
+                        "CRAFT_SWARM_RESULT_DIR": str(root / "results"),
+                    },
+                    stdin=read_end,
+                )
+            finally:
+                os.close(read_end)
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["succeeded"], 4)
 
     def test_global_deadline_cancels_inflight_and_queued_scouts(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_dir:
