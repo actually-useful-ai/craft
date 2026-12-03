@@ -287,12 +287,19 @@ def terminate_active() -> None:
 
 
 def inspect_luna_route(ask_script: Path) -> dict[str, Any]:
-    process = subprocess.run(
-        [str(ask_script), "--list", "--json"],
-        text=True,
-        capture_output=True,
-        check=False,
-    )
+    # Listing routes needs no input. Never hand it the caller's stdin, which may
+    # stay open (an agent shell, a test runner) and stall a transport that reads it.
+    try:
+        process = subprocess.run(
+            [str(ask_script), "--list", "--json"],
+            stdin=subprocess.DEVNULL,
+            text=True,
+            capture_output=True,
+            check=False,
+            timeout=30,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError("timed out inspecting canonical Ask routes") from error
     if process.returncode != 0:
         raise RuntimeError("could not inspect canonical Ask routes")
     try:
