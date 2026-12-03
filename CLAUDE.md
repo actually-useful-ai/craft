@@ -98,7 +98,7 @@ Board HTML: `~/html/craft/board/index.html` (served via Caddy if configured).
 
 - Agent IDs prefixed `craft-` (no collision with team's seats)
 - Use specific terms such as language model, model, or provider in output.
-- Credit Luke Steuber, never a model or tool.
+- Do not add bylines or credit a model or tool. Preserve required copyright and license notices.
 - Use "I" not "we" in generated content
 - No `Co-Authored-By` in commits
 - Keep entry skills concise; put detailed criteria and variants in one-level `references/` directories

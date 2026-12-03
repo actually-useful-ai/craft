@@ -649,10 +649,10 @@ class FleetTests(unittest.TestCase):
                 cursor = []
 
                 [[hosts]]
-                name = "drummer"
+                name = "remote-host"
                 transport = "ssh"
-                target = "drummer"
-                jump = "beast"
+                target = "remote-host"
+                jump = "jump-host"
                 expected_runtimes = ["codex"]
                 """
             ),
@@ -674,8 +674,8 @@ class FleetTests(unittest.TestCase):
                 "-o",
                 "ConnectTimeout=4",
                 "-J",
-                "beast",
-                "drummer",
+                "jump-host",
+                "remote-host",
             ],
         )
 

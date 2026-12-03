@@ -8,7 +8,7 @@ license: Complete terms in LICENSE.txt
 
 This skill provides guidance for creating effective skills.
 
-Luke Steuber revised this Apache-licensed skill for cross-runtime packaging, routing, composition, and verification.
+This Apache-licensed skill has been revised for cross-runtime packaging, routing, composition, and verification.
 
 ## About Skills
 
