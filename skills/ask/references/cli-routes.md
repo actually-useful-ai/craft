@@ -146,7 +146,7 @@ are classified without being echoed, since a CLI may include secrets in errors.
 A CLI may maintain its own account/session logs; Ask's scratch cleanup does not
 promise removal of provider-side or native CLI records.
 
-CLI flags were checked against Codex CLI 0.169.0, Claude Code 2.1.272,
+CLI flags were checked against Codex CLI 0.169.0 and 0.173.0, Claude Code 2.1.272,
 Grok 1.0.25, Ollama 0.32.x, and Muse Code 1.4.6. Older versions missing required safety flags must fail and be upgraded;
 never retry with those protections removed.
 
