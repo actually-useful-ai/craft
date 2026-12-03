@@ -1,4 +1,4 @@
-# craft v0.10.6
+# craft v0.11.0
 
 Portable workflow and capability-routing package for Codex and Claude Code.
 Five modal commands plus activation, board, context, prior-art research, and
@@ -22,7 +22,7 @@ discuss → compose → distill → reconsider → present
 | `/craft:context` | Deep CLAUDE.md hierarchy refresh | (none) |
 | `/craft:activate` | Start a focused session with repository context | (none) |
 | `/craft:enhance` | Research local and current prior art before building | (none) |
-| `/craft:ask` | Obtain one explicitly authorized outside-model opinion | (none) |
+| `/craft:ask` | Obtain an authorized outside-model opinion, one route per call | (none) |
 | `/craft:chefs-choice` | Select useful capabilities for an ambitious delegated approach | (none) |
 | `/craft:impress` | Set an exceptional quality target without performative complexity | (none) |
 | `/craft:horizon` | Surface consequential pre-commit ideas and blind spots | (none) |
@@ -112,7 +112,7 @@ Board HTML: `~/html/craft/board/index.html` (served via Caddy if configured).
 | Environment | How second opinions work |
 |---|---|
 | CLI shell with codex/gemini/aider installed | `cli-invoke.sh` |
-| Native Claude, Grok, Ollama, Z.ai, or Muse CLI | `/craft:ask` through `scripts/ask.sh` |
+| Native Codex, Ollama, Grok, Z.ai, Muse, or Claude CLI (that preference order) | `/craft:ask` through `scripts/ask.sh` |
 | Standalone client | Continue with the current model and note the missing second opinion |
 
 ## Relationship to other plugins
@@ -137,7 +137,7 @@ shared contract and should not duplicate it.
 ## Bundled capability ownership
 
 - `chefs-choice`: governor for resource selection and ambition.
-- `ask`: executor for an outside-model answer or an advisory evidence provider after explicit authorization.
+- `ask`: executor for an outside-model answer or an advisory evidence provider after explicit or standing authorization.
 - `horizon`: deliberative executor for a compact pre-commit option set or a hypothesis provider to Discuss.
 - `swarm`: executor for an explicitly authorized homogeneous Luna exploration or an advisory evidence provider.
 - `impress`: overlay for the quality target and anti-performance filter.

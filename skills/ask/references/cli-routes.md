@@ -13,16 +13,19 @@ Environment values take precedence. Supported options:
 
 | Option | Meaning |
 |---|---|
-| `ASK_DEFAULT_PROVIDER` | `claude`, `grok`, `zai`, `ollama`, or `muse` |
+| `ASK_DEFAULT_PROVIDER` | `codex` (default), `ollama`, `grok`, `zai`, `muse`, or `claude` |
+| `ASK_STANDING_ROUTES` | Comma-separated routes Luke has approved for routine, unasked consultation, for example `codex` |
 | `ASK_TIMEOUT` | Deadline in seconds, default 120, maximum 3600 |
-| `ASK_CLAUDE_CLI`, `ASK_GROK_CLI`, `ASK_ZAI_CLI`, `ASK_OLLAMA_CLI`, `ASK_MUSE_CLI` | Executable path; Z.ai defaults to `claude` |
-| `ASK_CLAUDE_MODEL`, `ASK_GROK_MODEL`, `ASK_ZAI_MODEL`, `ASK_OLLAMA_MODEL`, `ASK_MUSE_MODEL` | Requested model or CLI alias |
+| `ASK_<ROUTE>_CLI` | Executable path, for example `ASK_CODEX_CLI`; Z.ai defaults to `claude` |
+| `ASK_<ROUTE>_MODEL` | Requested model or CLI alias, for example `ASK_OLLAMA_MODEL` |
+| `ASK_<ROUTE>_EFFORT` | Default `--effort` for that route, for example `ASK_CODEX_EFFORT=medium` |
 | `ZAI_API_KEY_FILE` | Private key file; defaults to `~/.config/craft/zai.key` |
 | `ZAI_API_KEY` | Alternative secret environment/config value |
 | `OLLAMA_HOST` | Native Ollama daemon that forwards the cloud request |
 
-`--model` overrides a route's configured model for one call. Claude defaults to
-its `opus` alias; Grok uses the CLI default; Z.ai requests `glm-5.3`; Muse
+`--model` overrides a route's configured model for one call, and `--effort`
+overrides the route's default effort. Codex and Grok use the CLI default;
+Claude defaults to its `opus` alias; Z.ai requests `glm-5.3`; Muse
 requests `muse-wonder-1.0`. Ollama
 requires an explicit `<model>:cloud` name from the current Ollama cloud
 catalog. Local and unqualified model names are rejected. Claude API keys and OAuth tokens already in the process
@@ -38,6 +41,19 @@ uses a private temporary `CLAUDE_CONFIG_DIR`, and removes it after the call.
 It never rewrites `~/.claude/settings.json` or replaces an Anthropic login.
 The ordinary Claude route uses the Anthropic endpoint explicitly and does not
 inherit Z.ai endpoint variables. The key is not passed on the command line.
+
+## Route order and standing authorization
+
+`--list` prints routes in preference order (`codex`, `ollama`, `grok`, `zai`,
+`muse`, `claude`) and `--list --json` adds a `preference` rank. Claude is last
+because it shares a model family with the Claude agents that usually call Ask;
+a Codex caller skips `codex` instead. Codex comes first because it is a
+different family from Claude and, on a ChatGPT plan, its usage is inexpensive.
+
+`ASK_STANDING_ROUTES` is read only from the private configuration or the
+environment and is reported per route as `standing_authorization`. It records
+Luke's approval for routine consultation of those routes; it changes nothing
+in how a call is made, and an unlisted route still needs an explicit request.
 
 ## Execution constraints
 
@@ -59,6 +75,29 @@ loop. It requires client and daemon version 0.18.0 or newer, where explicit
 model registration. The native CLI may cache a small cloud reference; it does
 not download the local model weights for this route.
 
+Codex runs `codex exec` with the brief on stdin, `--sandbox read-only`,
+`--ephemeral` (no session files), `--ignore-user-config`, `--ignore-rules`,
+and `--skip-git-repo-check`, inside an empty workspace directory (`--cd`). Its
+`CODEX_HOME` is a private scratch directory, so the user's `config.toml`,
+`AGENTS.md`, skills, plugins, hooks, and memories are not loaded. If the native
+Codex home keeps a file credential (`auth.json`, mode 600), only that file is
+copied, and a refreshed token is written back only while the source is
+unchanged; Codex may instead find its sign-in in a system credential store,
+which Ask does not read. `OPENAI_*` and `CODEX_*` variables and every
+key-shaped variable are stripped, so a signed-out CLI fails instead of spending
+an API key. The bounding instruction goes in as `developer_instructions`.
+
+Codex exec is an agent, and a ChatGPT sign-in otherwise exposes every connected
+ChatGPT app (mail, files, GitHub, payments) as a tool. Ask passes `--disable`
+for apps, plugins, hooks, the shell and unified exec tools, code mode, multi-agent
+spawning, goals, memories, image generation and viewing, browser and computer
+use, tool suggestions, and skill search, and sets `web_search="disabled"` and
+`shell_environment_policy.inherit="none"`. Codex ignores feature names it does
+not know, so a release that adds a new default-on tool surface needs the list
+updated; re-check the tool list after a Codex upgrade with an explicit probe
+that asks the model to name its tools. File edits remain blocked by the
+read-only sandbox. The answer is read from the `--output-last-message` file.
+
 Muse Code runs `muse exec --json` with shell, workspace writes, web tools, and
 reminders disabled, foreign personal rules and skills excluded, no session log,
 approval mode `never`, and one model step. Its OS sandbox stays on. Muse reads
@@ -68,6 +107,15 @@ instruction first, and the workspace is a separate empty directory. Muse's own
 skill catalogue still loads; with those tools off it has nothing to act on.
 Sign in with `muse login`. Provider keys are stripped from the subprocess, so a
 signed-out CLI fails instead of spending a billed key.
+
+## Codex setup
+
+Install the Codex CLI with OpenAI's supported installer and sign in once with
+`codex login` (a ChatGPT plan or an API key, per Codex's own flow). `codex
+login status` reports the sign-in without a model call. Ask uses whatever model
+the CLI picks by default unless `ASK_CODEX_MODEL` names one, and records the
+model Codex prints. Higher `--effort` values can outlast the 120-second default
+on a full brief; raise `ASK_TIMEOUT` with them.
 
 ## Ollama Cloud setup
 
@@ -98,8 +146,8 @@ are classified without being echoed, since a CLI may include secrets in errors.
 A CLI may maintain its own account/session logs; Ask's scratch cleanup does not
 promise removal of provider-side or native CLI records.
 
-CLI flags were checked against Claude Code 2.1.272, Grok 1.0.25, Ollama
-0.32.x, and Muse Code 1.4.6. Older versions missing required safety flags must fail and be upgraded;
+CLI flags were checked against Codex CLI 0.169.0 and 0.173.0, Claude Code 2.1.272,
+Grok 1.0.25, Ollama 0.32.x, and Muse Code 1.4.6. Older versions missing required safety flags must fail and be upgraded;
 never retry with those protections removed.
 
 ## Provenance and failures
@@ -108,7 +156,11 @@ JSON output separates the configured provider, requested model, and model
 reported by the CLI. Claude's `modelUsage` map can supply a reported model when
 it contains exactly one model. A CLI alias such as `opus` may resolve to a newer
 model; concrete requested model IDs must match a reported ID. An absent model
-is `null`, with `provenance: requested-only`. Muse reports its model in the
+is `null`, with `provenance: requested-only`. Codex prints its session header
+(`model:` and `provider:`) to stderr before it echoes the brief, so only that
+header block is read; a provider other than `openai` or a model that differs
+from an explicitly requested one fails. `--json` event output carries no model,
+which is why the route reads the plain transcript. Muse reports its model in the
 `run.model.configured` event of its JSONL stream and its answer in the
 `run.terminal.completed` event; a run that ends any other way is a failure, not
 an answer. Ollama CLI's plain output does not

@@ -17,7 +17,7 @@ reasoning, implementation, or verification. Never stack skills ceremonially.
 
 | Capability | Role | Select when |
 | --- | --- | --- |
-| `ask` | Executor or evidence provider | Luke explicitly requests exactly one outside-model answer or names an external provider/model for one answer. It is the executor only when that answer is the deliverable; otherwise it supplies advisory evidence. |
+| `ask` | Executor or evidence provider | Luke explicitly requests an outside-model answer or names an external provider/model, or a route with standing authorization could change a review, plan, diagnosis, or decision. It is the executor only when that answer is the deliverable; otherwise it supplies advisory evidence. |
 | `swarm` | Executor or evidence provider | Luke explicitly requests a Swarm, a named Swarm size, or many homogeneous Luna scouts. It is paid, read-only breadth sampling; it does not perform repository-aware work or vote on the verdict. |
 | `horizon` | Deliberative executor or hypothesis provider | Luke asks for consequential pre-commit ideas, adjacent possibilities, or what may be missing. It widens the frame without validating or implementing a chosen plan. |
 | `chefs-choice` | Governor | Luke delegates an ambitious approach with “chef’s choice,” “surprise me,” or “go nuts,” or a standalone “hit it,” “do it,” or “get it done” that hands over an open task. A short phrase that answers a proposal, plan, or question is an ordinary go-ahead, not a trigger. |
@@ -30,15 +30,17 @@ replaces the domain executor, changes permissions, or overrides a safety,
 accessibility, legal, or compliance capability.
 
 Ask and Swarm have an additional disclosure and spend boundary. Selecting them
-does not authorize a call: the request must explicitly ask for one external
-consultation or for a many-scout Swarm, respectively. Horizon, Chef's Choice,
+does not authorize a call: the request must explicitly ask for an external
+consultation or for a many-scout Swarm, respectively. The one standing
+exception is an Ask route listed in Luke's private `ASK_STANDING_ROUTES`, which
+any phase may consult unasked for a second opinion. Horizon, Chef's Choice,
 Discuss, Reconsider, “parallelize,” and generic work fan-out do not authorize a
 Swarm. Outside output remains advisory until verified, and missing routes never
 trigger silent provider substitution.
 
 Keep adjacent parallel capabilities distinct:
 
-- Ask: exactly one bounded outside answer.
+- Ask: one bounded outside answer per call, from one named route; ask several model families when the question is consequential.
 - Swarm: many stateless, read-only samples from the canonical Luna route.
 - Fanout: heterogeneous CLI or repository-aware work split by independent item.
 - Dreamer (gateway skill/MCP, when installed): a gateway second opinion, vision, screenshot, or dataset lookup inside any of the above; it does not by itself authorize an Ask or a Swarm.
