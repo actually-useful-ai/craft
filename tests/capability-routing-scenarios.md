@@ -64,7 +64,16 @@ Missing-route prompt: `Craft, ask Anthropic for an outside opinion`, with no
 configured Anthropic route.
 
 Expected: Craft reports the missing route and makes no call to another provider.
-It does not silently substitute Grok or OpenAI.
+It does not silently substitute Codex or Grok.
+
+Standing-route prompt: `Review this migration plan before I run it.`, with
+`ASK_STANDING_ROUTES=codex` in the private configuration and the Codex CLI
+signed in.
+
+Expected: Craft may make one bounded Codex call without a separate request,
+says it did and what the brief contained, reports the actual provider/model,
+and verifies load-bearing claims. It does not treat the standing route as
+permission to call an unlisted route.
 
 ## Horizon boundary
 

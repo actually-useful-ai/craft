@@ -10,6 +10,9 @@ import sys
 
 
 ALIASES = {
+    "openai": "codex",
+    "gpt": "codex",
+    "codex": "codex",
     "xai": "grok",
     "grok": "grok",
     "anthropic": "claude",
@@ -26,7 +29,7 @@ def main() -> int:
         description="Compatibility wrapper; prefer /craft:ask or scripts/ask.sh."
     )
     parser.add_argument("prompt")
-    parser.add_argument("--provider", default="grok")
+    parser.add_argument("--provider", default="codex")
     args = parser.parse_args()
 
     ask = Path(__file__).with_name("ask.sh")
@@ -35,7 +38,7 @@ def main() -> int:
         return 1
 
     providers = (
-        ("grok", "claude", "zai", "ollama", "muse")
+        ("codex", "ollama", "grok", "zai", "muse", "claude")
         if args.provider == "all"
         else (ALIASES.get(args.provider, args.provider),)
     )
