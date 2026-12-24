@@ -38,7 +38,7 @@ def main() -> int:
         return 1
 
     providers = (
-        ("codex", "ollama", "grok", "zai", "muse", "claude")
+        ("codex", "ollama", "grok", "zai", "muse", "perplexity", "claude")
         if args.provider == "all"
         else (ALIASES.get(args.provider, args.provider),)
     )
