@@ -40,7 +40,7 @@ Path(os.environ['CAPTURE']).write_text(json.dumps({'args':args,'prompt':prompt,'
  'codex_auth':(codex_home/'auth.json').read_text() if codex and (codex_home/'auth.json').exists() else None,
  'codex_auth_mode':(codex_home/'auth.json').stat().st_mode & 0o777 if codex and (codex_home/'auth.json').exists() else None,
  'auth_link':os.readlink(Path(home,'auth.json')) if home and Path(home,'auth.json').is_symlink() else None,
- 'env':{k:v for k,v in os.environ.items() if k.startswith(('ANTHROPIC_', 'ZAI_', 'ASK_GATEWAY_', 'CLAUDE_', 'GROK_', 'DREAMER_', 'META_', 'MUSE_', 'CODEX_', 'OPENAI_', 'PERPLEXITY_', 'PPLX_'))}}))
+ 'env':{k:v for k,v in os.environ.items() if k.startswith(('ANTHROPIC_', 'ZAI_', 'ASK_GATEWAY_', 'CLAUDE_', 'GROK_', 'XAI_', 'DREAMER_', 'META_', 'MUSE_', 'CODEX_', 'OPENAI_', 'PERPLEXITY_', 'PPLX_', 'SSH_AUTH', 'GIT_AUTHOR'))}}))
 if perplexity and os.environ.get('FAKE_PX_START'): print(os.environ['FAKE_PX_START'],flush=True)
 if os.environ.get('SLEEP'): time.sleep(10)
 if os.environ.get('FAKE_LOGOUT'): Path(os.environ['FAKE_LOGOUT']).unlink()
@@ -404,6 +404,29 @@ class NativeAskTests(unittest.TestCase):
         self.assertEqual(payload['model'],'claude-opus-example')
         self.assertEqual(payload['requested_model'],'opus')
         self.assertEqual(payload['provenance'],'cli-reported')
+
+    def test_no_api_key_reaches_any_cli(self):
+        keys=dict(ANTHROPIC_API_KEY='anthropic-secret',ANTHROPIC_AUTH_TOKEN='anthropic-secret',XAI_API_KEY='xai-secret',
+                  OPENAI_API_KEY='openai-secret',CODEX_API_KEY='codex-secret',META_API_KEY='meta-secret',
+                  PERPLEXITY_API_KEY='pplx-secret',GROK_AUTH='{"inline":"grok-secret"}')
+        keys['SSH_AUTH_SOCK']='/tmp/agent-secret.sock'
+        self.env.update(keys,ASK_OLLAMA_MODEL='fixture:cloud',GIT_AUTHOR_NAME='kept')
+        for route in ('codex','ollama','grok','muse','perplexity','claude'):
+            with self.subTest(route=route):
+                result=self.run_ask('--json',route,'-')
+                self.assertEqual(result.returncode,0,result.stderr)
+                capture=json.loads(self.capture.read_text())
+                for name in keys:
+                    self.assertNotIn(name,capture['env'])
+                self.assertEqual(capture['env'].get('GIT_AUTHOR_NAME'),'kept')
+                self.assertNotIn('secret',json.dumps(capture)+result.stdout+result.stderr)
+
+    def test_claude_subscription_token_reaches_only_the_claude_route(self):
+        self.env.update(CLAUDE_CODE_OAUTH_TOKEN='subscription-token',RESPONSE=json.dumps({'result':'answer'}))
+        self.assertEqual(self.run_ask('claude','-').returncode,0)
+        self.assertEqual(json.loads(self.capture.read_text())['env']['CLAUDE_CODE_OAUTH_TOKEN'],'subscription-token')
+        self.assertEqual(self.run_ask('grok','-').returncode,0)
+        self.assertNotIn('CLAUDE_CODE_OAUTH_TOKEN',json.loads(self.capture.read_text())['env'])
 
     def test_zai_uses_ephemeral_config_and_private_key_file(self):
         key=self.root/'zai.key';key.write_text('zai-secret');key.chmod(0o600)

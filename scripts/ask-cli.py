@@ -704,22 +704,21 @@ def consult(route, prompt, env, model_override=None, effort=None):
                       'model_unavailable', remedy('model_unavailable', route, env))
     asked, connector_ids = prompt, []
     child_env = env.copy()
-    # Never pass unrelated provider/gateway credentials into another CLI.
+    # No API key reaches a CLI: a signed-out CLI must fail, not bill an API
+    # account. The one credential left in place is a Claude subscription token.
     for key in list(child_env):
-        if key.startswith(('ASK_GATEWAY_', 'ZAI_', 'ANTHROPIC_', 'CLAUDE_CODE_')) or re.search(r'key|token|secret|password|credential', key, re.IGNORECASE) or key in ('CLAUDE_CONFIG_DIR', 'CLAUDECODE'):
+        if key.startswith(('ASK_GATEWAY_', 'ZAI_', 'ANTHROPIC_', 'CLAUDE_CODE_')) or re.search(r'key|token|secret|password|credential|(?:^|_)auth(?:$|_)', key, re.IGNORECASE) or key in ('CLAUDE_CONFIG_DIR', 'CLAUDECODE'):
             child_env.pop(key, None)
-    if route == 'grok' and env.get('XAI_API_KEY'):
-        child_env['XAI_API_KEY'] = env['XAI_API_KEY']
     with tempfile.TemporaryDirectory(prefix='craft-ask-') as temporary:
         work = Path(temporary)
         auth_state = None
         if route in ('claude', 'zai'):
             child_env['ANTHROPIC_BASE_URL'] = 'https://api.anthropic.com'
             if route == 'claude':
-                # Subscription OAuth remains in the user's native CLI config.
-                for key in ('ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN'):
-                    if env.get(key):
-                        child_env[key] = env[key]
+                # Subscription OAuth remains in the user's native CLI config, or in
+                # the long-lived subscription token `claude setup-token` creates.
+                if env.get('CLAUDE_CODE_OAUTH_TOKEN'):
+                    child_env['CLAUDE_CODE_OAUTH_TOKEN'] = env['CLAUDE_CODE_OAUTH_TOKEN']
             else:
                 token = env.get('ZAI_API_KEY')
                 key_file = Path(env.get('ZAI_API_KEY_FILE', str(Path.home() / '.config/craft/zai.key'))).expanduser()

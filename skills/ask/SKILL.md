@@ -51,6 +51,8 @@ silently substitute another model.
   verify, never as a verdict; outside models vary in quality by route and model.
 - Respect an explicit provider choice. An unavailable CLI or login is a failed
   route, never permission to substitute an API, gateway, or different provider.
+  The transport removes API keys from every CLI's environment, so a signed-out
+  CLI fails instead of billing an API account.
 - The `codex` route runs the Codex CLI's `exec` mode in a read-only sandbox,
   ephemeral, with an empty workspace, a private Codex home, and its app,
   plugin, hook, shell, code-mode, and web-search features off. Its model family

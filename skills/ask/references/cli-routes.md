@@ -35,9 +35,17 @@ in any form Ollama's own parser treats as cloud: `<model>:cloud`,
 Local, unqualified, and other-host names are rejected. `--list --json` gives
 each route's `models_command` (`codex debug models`, `grok models`,
 `muse exec --list-models`, `perplexity computer models --efforts`) where the
-CLI can print what `--model` accepts; Ask does not run it. Claude API keys and OAuth tokens already in the process
-environment remain usable only for the Anthropic route; native subscription
-login remains the ordinary default. Login using each CLI's own supported flow.
+CLI can print what `--model` accepts; Ask does not run it.
+
+No API key in the environment reaches a CLI. `ANTHROPIC_API_KEY`,
+`XAI_API_KEY`, `OPENAI_API_KEY`, Grok's inline `GROK_AUTH`, and every other
+variable named like a key, token, secret, password, credential or auth value
+are removed from the subprocess, so a signed-out CLI fails with a sign-in reason
+instead of billing an API account. Each route uses the CLI's own subscription
+sign-in; sign in with that CLI's supported flow. Two credentials are passed on
+purpose: `CLAUDE_CODE_OAUTH_TOKEN`, the subscription token `claude setup-token`
+creates, to the Claude route only, and the Z.ai key to the Z.ai route, which
+is key-based by design.
 
 ## Z.ai isolation
 
