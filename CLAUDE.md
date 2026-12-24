@@ -1,4 +1,4 @@
-# craft v0.11.1
+# craft v0.12.0
 
 Portable workflow and capability-routing package for Codex and Claude Code.
 Five modal commands plus activation, board, context, prior-art research, and
@@ -106,13 +106,14 @@ Board HTML: `~/html/craft/board/index.html` (served via Caddy if configured).
 - `skills/capability-routing.md` owns shared composition and fallback behavior
 - Keep optional infrastructure failures explicit. Ask never substitutes another
   provider or transport for a failed route; the main workflow remains usable.
+  A failed route reports a reason and the native command that fixes it.
 
 ## Multi-model strategy
 
 | Environment | How second opinions work |
 |---|---|
 | CLI shell with codex/gemini/aider installed | `cli-invoke.sh` |
-| Native Codex, Ollama, Grok, Z.ai, Muse, or Claude CLI (that preference order) | `/craft:ask` through `scripts/ask.sh` |
+| Native Codex, Ollama, Grok, Z.ai, Muse, Perplexity, or Claude CLI (that preference order) | `/craft:ask` through `scripts/ask.sh` |
 | Standalone client | Continue with the current model and note the missing second opinion |
 
 ## Relationship to other plugins

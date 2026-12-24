@@ -171,10 +171,13 @@ sending a bounded brief outside the current runtime. Its `--list` and `--status`
 modes make no inference calls.
 
 The versioned route table is exposed by `scripts/ask.sh --list`; documentation
-and command projections do not carry separate model labels. The six routes,
+and command projections do not carry separate model labels. The seven routes,
 in preference order, use the Codex CLI in a read-only sandbox, Ollama Cloud
 through its CLI, Grok, Claude Code configured separately for Z.ai, Muse Code,
-and native Claude Code. No route falls back to an API or gateway. Configure
+the Perplexity CLI in an incognito cloud session, and native Claude Code. No
+route falls back to an API or gateway. A failed route names its reason (for
+example an expired sign-in or a locked keychain) and the native command that
+fixes it, and with `--json` reports that as one object. Configure
 executable paths, model choices, and any routes approved for routine use
 (`ASK_STANDING_ROUTES`) in the private `${XDG_CONFIG_HOME:-~/.config}/craft/ask.env`.
 See [CLI setup](skills/ask/references/cli-routes.md) for credentials, model

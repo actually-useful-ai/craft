@@ -38,11 +38,11 @@ silently substitute another model.
 
 ## Provider selection
 
-- Use native `codex`, `ollama`, `grok`, `zai`, `muse`, or `claude` routes only.
-  `openai`, `gpt`, `anthropic`, `xai`, `glm`, and `meta` are compatibility
-  aliases, not additional voices.
+- Use native `codex`, `ollama`, `grok`, `zai`, `muse`, `perplexity`, or `claude`
+  routes only. `openai`, `gpt`, `anthropic`, `xai`, `glm`, `meta`, and `pplx`
+  are compatibility aliases, not additional voices.
 - Default preference is the route table's order: `codex`, `ollama`, `grok`,
-  `zai`, `muse`, then `claude`. Skip a route in the caller's own model family:
+  `zai`, `muse`, `perplexity`, then `claude`. Skip a route in the caller's own model family:
   in Claude, `claude` is last; in Codex, skip `codex` and prefer `claude`.
 - For a consequential question, ask more than one family. Each call is still a
   separate Ask with its own provenance; diversity across families is the point,
@@ -61,8 +61,15 @@ silently substitute another model.
   file writes, and web tools off and an empty workspace. Its model family is
   Muse, distinct from OpenAI, Anthropic, xAI, GLM, and whatever Ollama serves.
 - The Ollama route uses Ollama Cloud through the native CLI, with an explicit
-  `<model>:cloud` selection. Local inference is not a fallback. The brief leaves
-  the host. Check the selected model family before choosing diverse voices.
+  cloud selection such as `<model>:cloud` or `<model>:<size>-cloud`. Local
+  inference is not a fallback. The brief leaves the host. Check the selected
+  model family before choosing diverse voices.
+- The `perplexity` route runs one incognito session on Perplexity's servers
+  through its native CLI. It serves models from several families, chosen with
+  `--model`; the CLI never names the model that answered, so every answer is
+  `requested-only`. Unlike the other routes, the session keeps Perplexity's own
+  web tools, and the result lists any it used. A signed-in account connector
+  stops the call before a session starts. It spends the account's credits.
 
 See [CLI setup and evidence](references/cli-routes.md) for configuration and
 provenance limits. OpenAI consultations go through the `codex` route. `luna`
@@ -90,12 +97,17 @@ command projections or other skills.
    mismatch fails. When the CLI omits the model, label the answer as
    `requested-only`; it cannot count as a verified independent model vote.
    Never turn a requested model or configured provider into reported provenance.
+   A failed call exits nonzero and, with `--json`, prints one object whose
+   `error` gives a `reason`, a `message`, and a `remedy`. Report the reason and
+   the remedy as they are. Sign-in remedies are for Luke to run; never sign in,
+   unlock a keychain, or move a credential on his behalf.
 6. Verify consequential claims independently. Preserve useful dissent instead
    of averaging it away.
 
-`--list` and `--status` make no inference calls. A live liveness check requires
-the explicit single-provider form `--probe PROVIDER`; there is no all-provider
-health sweep.
+`--list` and `--status` make no inference calls. `--list --json` also gives
+each route's `models_command`, the native command that prints what `--model`
+accepts, when the CLI has one. A live liveness check requires the explicit
+single-provider form `--probe PROVIDER`; there is no all-provider health sweep.
 
 ## Composition
 
