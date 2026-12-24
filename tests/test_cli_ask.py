@@ -186,7 +186,7 @@ class NativeAskTests(unittest.TestCase):
         self.assertIn('developer_instructions='+json.dumps(ask.SYSTEM),overrides)
         for flag in ('--dangerously-bypass-approvals-and-sandbox','--full-auto','--approve-for-me','--trust','--add-dir','--worktree','danger-full-access','workspace-write'):
             self.assertNotIn(flag,args)
-        self.assertEqual(capture['codex_home_entries'],['auth.json','auth.json.lock','auth.lock'])
+        self.assertEqual(capture['codex_home_entries'],['auth.json'])
         self.assertEqual(capture['auth_link'],str(self.root/'.codex/auth.json'))
         self.assertEqual(capture['codex_auth'],'{"tokens":"native"}')
         self.assertEqual(capture['codex_auth_mode'],0o600)
@@ -267,7 +267,7 @@ class NativeAskTests(unittest.TestCase):
         home=self.codex_native_home()
         for partial in ('{"tokens":','null','{}','{"tokens":{}}','{"tokens":{"refresh_token":""}}',
                         '{"tokens":{},"last_refresh":"2026-01-01T00:00:00Z"}','{"refresh_token":"only-this"}',
-                        '[{"refresh_token":"in-a-list"}]'):
+                        '[{"refresh_token":"in-a-list"}]','{"tokens":{"refresh_token":"   "}}'):
             with self.subTest(partial=partial):
                 self.env['FAKE_REPLACE_LINK']=partial
                 result=self.run_ask('codex','-')
@@ -282,6 +282,7 @@ class NativeAskTests(unittest.TestCase):
         self.assertEqual(json.loads((home/'auth.json').read_text())['tokens']['refresh_token'],'rotated')
         self.assertEqual((home/'auth.json').stat().st_mode & 0o777,0o600)
         self.assertEqual(sorted(x.name for x in home.iterdir() if x.name.startswith('.craft-auth-')),[])
+        self.assertFalse((home/'auth.json').is_symlink())
 
     def test_logout_during_consultation_keeps_answer_and_logout(self):
         home=self.codex_native_home()
@@ -297,6 +298,36 @@ class NativeAskTests(unittest.TestCase):
         self.assertEqual(result.returncode,3,result.stderr)
         self.assertEqual(json.loads(result.stdout)['error']['reason'],'credential_file_insecure')
         self.assertFalse(self.capture.exists())
+
+    def test_existing_native_lock_files_are_linked_and_absent_ones_are_not(self):
+        home=self.codex_native_home();(home/'auth.lock').touch()
+        result=self.run_ask('codex','-')
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(json.loads(self.capture.read_text())['codex_home_entries'],['auth.json','auth.lock'])
+        self.assertTrue((home/'auth.lock').is_file())
+        self.assertFalse((home/'auth.json.lock').exists())
+
+    def test_fallback_save_goes_through_a_users_own_link(self):
+        home=self.codex_native_home();store=self.root/'dotfiles';store.mkdir()
+        (home/'auth.json').rename(store/'auth.json');(home/'auth.json').symlink_to(store/'auth.json')
+        self.env['FAKE_REPLACE_LINK']='{"tokens":{"refresh_token":"rotated"}}'
+        result=self.run_ask('codex','-')
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertTrue((home/'auth.json').is_symlink())
+        self.assertEqual(json.loads((store/'auth.json').read_text())['tokens']['refresh_token'],'rotated')
+        self.assertEqual((store/'auth.json').stat().st_mode & 0o777,0o600)
+
+    def test_fallback_save_waits_for_the_native_lock_and_gives_up_without_it(self):
+        import fcntl
+        home=self.codex_native_home()
+        held=os.open(home/'auth.json.lock',os.O_RDWR|os.O_CREAT,0o600)
+        self.addCleanup(os.close,held)
+        fcntl.flock(held,fcntl.LOCK_EX)
+        self.env['FAKE_REPLACE_LINK']='{"tokens":{"refresh_token":"rotated"}}'
+        result=self.run_ask('codex','-')
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual((home/'auth.json').read_text(),'{"tokens":"native"}')
+        self.assertEqual(sorted(x.name for x in home.iterdir() if x.name.startswith('.craft-auth-')),[])
 
     def test_scratch_cleanup_leaves_the_native_home_as_it_was(self):
         home=self.codex_native_home()
@@ -420,6 +451,7 @@ class NativeAskTests(unittest.TestCase):
 
     def test_ollama_only_accepts_explicit_cloud_source(self):
         for model in ('qwen3:8b', 'kimi-k2.7-code', 'model:latest', 'model-cloud', 'model:cloud-foo', 'model:cloud:local',
+                      'model:local:cloud', 'model:cloud:cloud', 'model:local-cloud',
                       'model:120b', 'host.invalid/model:cloud', 'host.invalid/team/model:cloud', 'Model:cloud'):
             with self.subTest(model=model):
                 self.env['ASK_OLLAMA_MODEL']=model
@@ -636,6 +668,24 @@ class NativeAskTests(unittest.TestCase):
                ('HTTP 401 Unauthorized\nX-RateLimit-Remaining: 99\nx-ratelimit-limit: 100','grok','authentication_rejected',3),
                ('HTTP 401: refresh token has been reused','grok','sign_in_expired',3),
                ('Rate limit exceeded, retry later','codex','quota_or_rate_limit',5),
+               ('A newer version of codex is available (0.50 -> 0.51)\nError: 401 Unauthorized','codex','authentication_rejected',3),
+               ("No credentials found in keychain. Run 'claude auth login'.",'claude','unknown',6),
+               ('Not logged in. Credentials are stored in the macOS keychain.','claude','not_signed_in',3),
+               ('Failed to read the login keychain','claude','credential_store_unreadable',3),
+               ('Error: pull model manifest: 401 unauthorized','ollama','authentication_rejected',3),
+               ('Error: pull model manifest: file does not exist','ollama','model_unavailable',4),
+               ('  404 tokens used','grok','unknown',6),
+               ('You have reached your context length limit','claude','unknown',6),
+               ('HTTP/1.1 403 Forbidden','grok','authentication_rejected',3),
+               ('HTTP/1.1 426 Upgrade Required','grok','cli_update_required',4),
+               ('Error: expired token','grok','sign_in_expired',3),
+               ('Error: token_expired','grok','sign_in_expired',3),
+               ('failed to refresh access token','codex','sign_in_expired',3),
+               ('Error: missing credentials','grok','not_signed_in',3),
+               ('status: UNAUTHENTICATED','grok','not_signed_in',3),
+               ('Error: model_not_found','codex','model_unavailable',4),
+               ('Error: invalid_api_key','zai','authentication_rejected',3),
+               ('Error: insufficient credits','grok','quota_or_rate_limit',5),
                ('You are being rate-limited.','codex','quota_or_rate_limit',5),
                ('something else broke','grok','unknown',6)]
         for text,route,reason,code in cases:
@@ -685,6 +735,15 @@ class NativeAskTests(unittest.TestCase):
         self.assertEqual(report['error']['reason'],'sign_in_expired')
         self.assertIn('claude auth login',report['error']['remedy'])
         self.assertEqual((report['route'],report['provider'],report['requested_model']),('claude','anthropic','opus'))
+
+    def test_claude_errors_list_is_read_and_a_partial_result_is_not(self):
+        self.assertEqual(ask.error_text({'is_error':True,'errors':['Rate limit exceeded']}),'["Rate limit exceeded"]')
+        self.assertEqual(ask.classify(ask.error_text({'is_error':True,'errors':['Rate limit exceeded']}),'claude',{}).reason,'quota_or_rate_limit')
+        self.assertEqual(ask.error_text({'is_error':False,'result':'the page said 401 unauthorized'}),'')
+        self.assertEqual(ask.diagnostic('claude',json.dumps({'is_error':False,'result':'the page said 401 unauthorized'}),'crashed',''),'\ncrashed')
+        for line in ('[ERROR] 429 Too Many Requests','  Error: 401 Unauthorized','2026-12-24 09:40:00 ERROR rate limit'):
+            self.assertEqual(ask.diagnostic('codex','',line,''),line)
+        self.assertEqual(ask.diagnostic('codex','','the answer mentions an Error: 401 in passing',''),'')
 
     def test_grok_error_envelope_is_classified(self):
         self.env['RESPONSE']=json.dumps({'type':'error','message':'invalid_grant: Invalid or unknown refresh token'})
@@ -754,6 +813,12 @@ class NativeAskTests(unittest.TestCase):
         report=json.loads(result.stdout)
         self.assertEqual(report['error']['reason'],'invalid_request')
         self.assertIn('--model',report['error']['message'])
+        self.assertEqual(self.run_ask('--js','grok','-').returncode,2)
+        self.env['FAIL']='Not logged in'
+        quoted=self.run_ask('grok','--','why','did','--json','fail')
+        self.assertEqual((quoted.returncode,quoted.stdout),(3,''))
+        self.env.pop('FAIL')
+        self.capture.unlink()
         result=self.run_ask('--json','--private-brief-marker','grok','-')
         self.assertEqual(result.returncode,2)
         self.assertNotIn('private-brief-marker',result.stdout+result.stderr)
@@ -827,6 +892,10 @@ class NativeAskTests(unittest.TestCase):
         self.env['ASK_PERPLEXITY_CONNECTORS']='allow'
         self.assertEqual(self.run_ask('perplexity','-').returncode,0)
         self.env.pop('ASK_PERPLEXITY_CONNECTORS')
+        self.env.update(FAKE_PX_CONNECTORS='',FAKE_PX_CONNECTORS_RC='2')
+        report=json.loads(self.run_ask('--json','perplexity','-').stdout)
+        self.assertEqual((report['error']['reason'],report['error']['exit_code']),('cli_update_required',4))
+        self.assertIn('perplexity update',report['error']['remedy'])
         for output,code in (('not json',0),('{}',0),('{"connectors":[]}',3),('{"connectors":{"mail":{"status":"connected"}}}',0),
                             ('{"connectors":["mail"]}',0),('{"connectors":[{"id":"mail"}]}',0),('{"connectors":null}',0)):
             with self.subTest(output=output):
@@ -903,6 +972,12 @@ class NativeAskTests(unittest.TestCase):
         self.assertEqual(report['error']['reason'],'timeout')
         self.assertIn('Its running session was stopped',report['error']['message'])
         self.assertEqual(json.loads(Path(str(self.capture)+'.stopped').read_text()),['computer','session','stop','--yes','thread-0001'])
+        Path(str(self.capture)+'.stopped').unlink()
+        self.env['FAKE_PX_START']=self.px(('session.started',{'thread_id':'--yes-and-more','target':'cloud','incognito':True}))
+        report=json.loads(self.run_ask('--json','perplexity','-').stdout)
+        self.assertEqual(report['error']['reason'],'timeout')
+        self.assertNotIn('Its running session was stopped',report['error']['message'])
+        self.assertFalse(Path(str(self.capture)+'.stopped').exists())
         self.assertEqual(json.loads(self.capture.read_text())['args'][json.loads(self.capture.read_text())['args'].index('--timeout')+1],'1m')
 
     def test_perplexity_missing_cli_and_end_date_do_not_fall_back(self):

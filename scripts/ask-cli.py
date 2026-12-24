@@ -38,7 +38,7 @@ CODEX_DISABLED = ('apps', 'enable_mcp_apps', 'plugins', 'remote_plugin', 'hooks'
 
 # Explicit cloud references as Ollama's own parser reads them: name:cloud,
 # name:size-cloud or name:size:cloud, with an optional namespace and no host.
-OLLAMA_CLOUD = re.compile(r'(?:[a-z0-9][a-z0-9_-]*/)?[a-z0-9][a-z0-9._-]*:(?:[a-z0-9][a-z0-9._-]*[:-])?cloud')
+OLLAMA_CLOUD = re.compile(r'(?:[a-z0-9][a-z0-9_-]*/)?[a-z0-9][a-z0-9._-]*:(?!(?:local|cloud)[:-])(?:[a-z0-9][a-z0-9._-]*[:-])?cloud')
 CLAUDE_ALIASES = ('best', 'default', 'fable', 'haiku', 'opus', 'opusplan', 'sonnet')
 KEYCHAIN = '~/Library/Keychains/login.keychain-db'
 # Native commands a remedy may name. 'remote' is the sign-in that needs no
@@ -134,26 +134,33 @@ def routes(env):
 
 
 # First match wins, so the specific causes come before the bare HTTP statuses.
-# A status counts only after a status word or at the start of a line: ids,
-# costs and durations also contain 401 or 429.
-STATUS = r'(?:\b(?:http(?:/[0-9.]+)?|status|error|code|rejected)\b\W{0,4}(?:code\W{0,3})?|^\s*)'
+# A status counts only after a status word: ids, costs and durations also
+# contain 401 or 429. A CLI's update banner or a mention of the keychain in a
+# sign-in hint is not a cause, so those patterns need the failing verb too.
+STATUS = r'\b(?:http(?:/[0-9.]+)?|status|error|code|rejected)\b\W{0,4}(?:code\W{0,3})?'
+STORE = r'(?:keychain|keyring)'
 CAUSES = [(reason, re.compile(pattern, re.IGNORECASE | re.MULTILINE)) for reason, pattern in (
-    ('cli_update_required', r'or (?:newer|later) is required|(?:requires|needs) a newer version|newer version of'
+    ('cli_update_required', r'or (?:newer|later) is required|(?:requires|needs) a newer version'
                             r'|(?:cli|client)(?: version)? is (?:too old|outdated|out of date|no longer supported)|' + STATUS + r'426\b'),
-    ('credential_store_unreadable', r'keychain|keyring|errSecInteractionNotAllowed|user interaction is not allowed'),
+    ('credential_store_unreadable', STORE + r'[^.\n]{0,80}\b(?:locked|denied|unavailable|not allowed|requires approval)'
+                                    r'|(?:could ?n[o\']t|cannot|failed to|unable to) (?:access|read|open|unlock)[^.\n]{0,60}' + STORE +
+                                    r'|errSecInteractionNotAllowed|user interaction is not allowed'),
     ('sign_in_expired', r'\b(?:session|login|sign[- ]?in|token)\b[^.\n]{0,60}\b(?:expired|revoked|already used|has ended|reached its time limit)'
-                        r'|could not be (?:refreshed|renewed)|cannot be renewed|invalid_grant'
+                        r'|(?:expired|revoked)[ _](?:token|session)|(?:token|session)_expired'
+                        r'|could not be (?:refreshed|renewed)|cannot be renewed|(?:failed|unable) to refresh|invalid_grant'
                         r'|refresh[ _]token[^.\n]{0,40}\b(?:reused|been used|expired|invalid(?:ated)?|revoked|rejected)'
                         r'|(?:invalid|unknown)[ _]refresh[ _]token'),
-    ('not_signed_in', r'not (?:logged|signed) in|not authenticated|(?:login|sign[- ]?in|authentication) (?:is )?required'
-                      r'|missing \w+ credentials|missing bearer|need to be signed in|could not resolve authentication'),
+    ('not_signed_in', r'not (?:logged|signed) in|not authenticated|\bunauthenticated\b|(?:login|sign[- ]?in|authentication) (?:is )?required'
+                      r'|missing (?:\w+ )?credentials|missing bearer|need to be signed in|could not resolve authentication'),
     # A response header such as X-RateLimit-Remaining is not a limit being hit.
     ('quota_or_rate_limit', r'(?<![\w-])rate[ -]?limit(?:ed|s)?(?![-_]?\w)|quota|usage limit|too many requests|temporarily limiting requests|spend limit'
-                            r'|(?:hit|reached) your [^.\n]{0,40}(?:limit|budget)|credit balance|credits ran out|' + STATUS + r'429\b'),
+                            r'|(?:hit|reached) your (?!context|turn|token)[^.\n]{0,40}(?:limit|budget)|credit balance|credits ran out'
+                            r'|(?:insufficient|out of) credits|' + STATUS + r'429\b'),
     ('model_unavailable', r'\bmodel\b[^\n]{0,80}\b(?:not (?:found|available|supported)|does not exist|unavailable)'
-                          r'|(?:unknown|invalid|unsupported) model|issue with the selected model|pull model|' + STATUS + r'404\b'),
-    ('authentication_rejected', r'unauthorized|failed to authenticate|authentication (?:failed|rejected|error)'
-                                r'|invalid (?:api key|authentication)|' + STATUS + r'40[13]\b'),
+                          r'|(?:unknown|invalid|unsupported) model|model_not_found|issue with the selected model'
+                          r'|pull model manifest: file does not exist'),
+    ('authentication_rejected', r'unauthorized|\bforbidden\b|failed to authenticate|authentication (?:failed|rejected|error)'
+                                r'|invalid[ _](?:api[ _]key|authentication|credentials|token)|' + STATUS + r'40[13]\b|^\s*40[13]\b'),
     ('timeout', r'timed out|timeout|deadline exceeded'))]
 MESSAGES = {'cli_update_required': ('the native CLI must be updated before it can serve this request', 4),
             'credential_store_unreadable': ('the CLI could not read its credential store; the sign-in itself may still be valid', 3),
@@ -216,7 +223,7 @@ def classify(text, route, env):
 
 def error_text(data):
     """Error fields of a JSON envelope; its counters, costs and ids are not evidence."""
-    fields = (data.get(key) for key in ('error', 'message', 'result'))
+    fields = (data.get(key) for key in ('error', 'errors', 'message', *(['result'] if data.get('is_error') else [])))
     return '\n'.join(x if isinstance(x, str) else json.dumps(x) for x in fields if x)
 
 
@@ -225,7 +232,8 @@ def diagnostic(route, stdout, stderr, prompt):
     reported = []
     if route == 'codex':
         # Codex prints its whole transcript on stderr; only its error lines are diagnostics.
-        stderr = '\n'.join(line for line in stderr.splitlines() if re.match(r'(?:\S+\s+)?(?:ERROR|Error|error)\b', line))
+        stderr = '\n'.join(line for line in stderr.splitlines()
+                           if re.match(r'\s*(?:\S+\s+){0,2}\[?(?:ERROR|Error|error)\b', line))
     elif route in ('claude', 'zai', 'grok'):
         try:
             data = json.loads(stdout)
@@ -404,6 +412,9 @@ def perplexity_connectors(binary, work, env, child_env):
                                 stdin=subprocess.DEVNULL, text=True, capture_output=True, timeout=30)
     except subprocess.TimeoutExpired:
         raise Failure('Perplexity connector inspection timed out', 6, 'timeout', remedy('timeout', 'perplexity', env))
+    if listed.returncode == 2:
+        raise Failure('this Perplexity CLI cannot list connectors, so an isolated consultation cannot be confirmed', 4,
+                      'cli_update_required', remedy('cli_update_required', 'perplexity', env))
     if listed.returncode:
         raise perplexity_failure(listed.returncode, listed.stdout, listed.stderr, env)
     try:
@@ -425,7 +436,7 @@ def perplexity_stop(binary, work, child_env, partial):
     """After Ask gave up on a running session, ask the server to stop that turn."""
     thread = next((event.get('thread_id') for event in perplexity_events(partial or '')[0]
                    if event['type'] == 'session.started'), None)
-    if not (isinstance(thread, str) and re.fullmatch(r'[0-9A-Za-z-]{8,64}', thread)):
+    if not (isinstance(thread, str) and re.fullmatch(r'[0-9A-Za-z][0-9A-Za-z-]{7,63}', thread)):
         return None
     try:
         return subprocess.run([binary, 'computer', 'session', 'stop', '--yes', thread], cwd=work, env=child_env,
@@ -486,7 +497,9 @@ def link_native_auth(auth, home):
                       'credential_file_insecure', 'run `chmod 600` on the native auth.json')
     private.symlink_to(auth)
     for lock in ('auth.lock', 'auth.json.lock'):
-        (home / lock).symlink_to(auth.with_name(lock))
+        # A link to a lock file that does not exist yet would break a CLI that creates it exclusively.
+        if auth.with_name(lock).is_file():
+            (home / lock).symlink_to(auth.with_name(lock))
     return auth, original, private
 
 
@@ -550,12 +563,37 @@ def refresh_tokens(raw):
     while pending:
         item = pending.pop()
         if isinstance(item, dict):
-            found |= {value for key, value in item.items() if isinstance(value, str) and value
+            found |= {value for key, value in item.items() if isinstance(value, str) and value.strip()
                       and key.lower().replace('_', '').endswith('refreshtoken')}
             pending += item.values()
         elif isinstance(item, list):
             pending += item
     return found
+
+
+@contextmanager
+def native_lock(auth, wait):
+    """Try for the lock both CLIs take beside auth.json. Yields whether it was acquired."""
+    handle, held = None, False
+    try:
+        handle = os.open(auth.with_name('auth.json.lock'), os.O_RDWR | os.O_CREAT, 0o600)
+        deadline = time.monotonic() + wait
+        while True:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                held = True
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    break
+                time.sleep(0.05)
+    except (OSError, KeyboardInterrupt):
+        pass
+    try:
+        yield held
+    finally:
+        if handle is not None:
+            os.close(handle)
 
 
 def preserve_native_auth(auth_state):
@@ -581,15 +619,19 @@ def preserve_native_auth(auth_state):
         # A save that dropped a field the native file had is not a refresh of it.
         if not (isinstance(before, dict) and isinstance(after, dict) and set(before) <= set(after)):
             return
+        # Write to where the native path points, so a user's own link stays a link.
+        target = Path(os.path.realpath(auth))
         # Never put credential bytes in an exception or diagnostic.
-        descriptor, temporary = tempfile.mkstemp(prefix='.craft-auth-', dir=auth.parent)
+        descriptor, temporary = tempfile.mkstemp(prefix='.craft-auth-', dir=target.parent)
         try:
             with os.fdopen(descriptor, 'wb') as handle:
                 handle.write(updated)
                 handle.flush()
                 os.fsync(handle.fileno())
-            if auth.read_bytes() == original:
-                os.replace(temporary, auth)
+            # Compare and replace under the CLI's own lock; without it, leave the native file alone.
+            with native_lock(target, 2) as held:
+                if held and auth.read_bytes() == original:
+                    os.replace(temporary, target)
         finally:
             if Path(temporary).exists():
                 Path(temporary).unlink()
@@ -605,24 +647,11 @@ def refresh_finished(route, auth_state, wait=10):
     Ask holds it no rotated token is in flight. Codex locks only the save, and
     holding its lock would block that save, so Codex gets the grace period alone.
     """
-    handle = None
     if route == 'grok' and auth_state and auth_state[1] is not None:
-        try:
-            handle = os.open(auth_state[0].with_name('auth.json.lock'), os.O_RDWR | os.O_CREAT, 0o600)
-            deadline = time.monotonic() + wait
-            while time.monotonic() < deadline:
-                try:
-                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    break
-                except BlockingIOError:
-                    time.sleep(0.05)
-        except (OSError, KeyboardInterrupt):
-            pass
-    try:
+        with native_lock(auth_state[0], wait):
+            yield
+    else:
         yield
-    finally:
-        if handle is not None:
-            os.close(handle)
 
 
 def stop(process, grace=5):
@@ -645,6 +674,10 @@ def stop(process, grace=5):
                 pipe.close()
             except (OSError, ValueError):
                 pass
+        try:
+            process.wait(timeout=grace)
+        except subprocess.TimeoutExpired:
+            pass
     try:
         os.killpg(process.pid, signal.SIGKILL)
     except (ProcessLookupError, PermissionError):
@@ -795,13 +828,13 @@ def consult(route, prompt, env, model_override=None, effort=None):
         # Preparation takes time too; the call itself must still fit before the route ends.
         available_until(route, env, timeout)
         process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                   stderr=subprocess.PIPE, text=True, cwd=work,
+                                   stderr=subprocess.PIPE, text=True, errors='replace', cwd=work,
                                    env=child_env, start_new_session=True)
         try:
             stdout, stderr = process.communicate(prompt, timeout=timeout)
         except (subprocess.TimeoutExpired, KeyboardInterrupt) as stopped:
             with refresh_finished(route, auth_state):
-                partial = stop(process)[0]
+                partial = '\n'.join(stop(process))
             preserve_native_auth(auth_state)
             note = ''
             if route == 'perplexity':
@@ -842,7 +875,7 @@ class Parser(argparse.ArgumentParser):
 
 def main():
     env = configuration()
-    parser = Parser(description=__doc__)
+    parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument('parts', nargs='*')
     parser.add_argument('--provider')
     parser.add_argument('--model')
@@ -875,12 +908,14 @@ def main():
         raise Failure('a nonempty question is required', 2)
     try:
         result = consult(route, prompt, env, opts.model, opts.effort)
-    except Failure as error:
+    except (Failure, OSError, UnicodeError) as caught:
+        error = caught if isinstance(caught, Failure) else \
+            Failure('CLI or configuration could not be read or executed', 6, 'local_io_error')
         error.route = route
         error.model = opts.model or env.get(f'ASK_{route.upper()}_MODEL') or DEFAULTS[route] or None
         if error.remedy is None and error.reason in ('unknown', 'invalid_response'):
             error.remedy = remedy('unknown', route, env)
-        raise
+        raise error from None
     if opts.json:
         print(json.dumps(result, ensure_ascii=False))
     else:
@@ -896,7 +931,8 @@ if __name__ == '__main__':
         error = caught if isinstance(caught, Failure) else \
             Failure('CLI or configuration could not be read or executed', 6, 'local_io_error')
         # With --json a failure is one object on stdout; a success never has an 'error' key.
-        if '--json' in sys.argv[1:]:
+        options = sys.argv[1:sys.argv.index('--')] if '--' in sys.argv else sys.argv[1:]
+        if '--json' in options:
             print(json.dumps(error.report(), ensure_ascii=False))
         print('ask: ' + str(error).rstrip('.') + (f'; {error.remedy}' if error.remedy else ''), file=sys.stderr)
         raise SystemExit(error.code)

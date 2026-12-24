@@ -126,14 +126,16 @@ Codex and Grok keep a single-use refresh token in `auth.json`. A copy of that
 file goes stale, or makes the native file stale, as soon as either side
 refreshes, and a server that sees a spent token again can end the sign-in. So
 the private home holds a symbolic link to the native `auth.json`, not a copy,
-plus links for the CLI's lock files. Both CLIs save a refresh through the link,
+plus links for those of the CLI's lock files that already exist. Both CLIs save a refresh through the link,
 where every other process looks, under their own locks. Grok is also given
 `GROK_AUTH_PATH` so that it locks beside the native file.
 
 If a CLI replaces the link with a regular file, Ask saves that file natively
 only when it holds a refresh token, keeps every top-level field the native
-file had, and the native file has not changed meanwhile. An emptied or partial
-store is never copied back, and a sign-in the
+file had, the native file has not changed meanwhile, and Ask can take the
+CLI's own lock beside it within two seconds. The save goes to where the native
+path points, so a native file that is itself a link stays one. An emptied or
+partial store is never copied back, and a sign-in the
 user removed during the call is not restored. A read-only native file is
 refused before the CLI starts, since a refresh could not be saved. Through the
 link a CLI writes the native file exactly as it does when run directly, so the
